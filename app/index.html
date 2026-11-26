@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dompet Rumah — Household Budget</title>
+<meta name="description" content="Dompet Rumah is a simple, private household budget planner: track income and spending, set category budgets, and reach savings goals. All data stays in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%231d4d3b'/%3E%3Ctext x='8' y='12' font-size='11' text-anchor='middle' fill='%23e8a33d'%3E◈%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="#/dashboard"><span class="brand-mark" aria-hidden="true">◈</span> Dompet Rumah</a>
+    <nav class="mainnav" aria-label="Main navigation">
+      <a href="#/dashboard" data-nav="dashboard">Dashboard</a>
+      <a href="#/transactions" data-nav="transactions">Transactions</a>
+      <a href="#/budgets" data-nav="budgets">Budgets</a>
+      <a href="#/goals" data-nav="goals">Savings Goals</a>
+    </nav>
+    <p class="tagline">Your household money, in one place.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ============ DASHBOARD ============ -->
+  <section id="view-dashboard" class="view">
+    <div class="page-head">
+      <div>
+        <h1>November budget at a glance</h1>
+        <p class="lede">Income, spending and savings for this month — updated as you add transactions.</p>
+      </div>
+      <div class="month-picker">
+        <label for="monthSelect">Month</label>
+        <select id="monthSelect"></select>
+      </div>
+    </div>
+
+    <div class="stats" id="statTiles"></div>
+
+    <div class="grid-2">
+      <article class="card">
+        <h2>Spending by category</h2>
+        <p class="card-sub">Where this month's money went.</p>
+        <div id="categoryBars" class="bars"></div>
+      </article>
+      <article class="card">
+        <h2>Income vs spending</h2>
+        <p class="card-sub">Last six months, in US dollars.</p>
+        <canvas id="trendChart" width="640" height="300" role="img" aria-label="Bar chart of monthly income versus spending for the last six months"></canvas>
+        <p class="chart-note" id="trendNote"></p>
+      </article>
+    </div>
+
+    <div class="grid-2">
+      <article class="card">
+        <h2>Budget watch</h2>
+        <p class="card-sub">Categories closest to — or over — their monthly limit.</p>
+        <div id="budgetWatch"></div>
+        <p class="card-link"><a href="#/budgets">Manage all budgets →</a></p>
+      </article>
+      <article class="card">
+        <h2>Recent transactions</h2>
+        <p class="card-sub">The latest money in and out.</p>
+        <ul id="recentList" class="tx-list"></ul>
+        <p class="card-link"><a href="#/transactions">See all transactions →</a></p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ TRANSACTIONS ============ -->
+  <section id="view-transactions" class="view" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Transactions</h1>
+        <p class="lede">Every dollar in and out. Add, edit or delete — your list saves automatically in this browser.</p>
+      </div>
+      <button class="btn primary" id="addTxBtn" type="button">+ Add transaction</button>
+    </div>
+
+    <form id="txForm" class="card form-card" hidden>
+      <h2 id="txFormTitle">Add transaction</h2>
+      <div class="form-grid">
+        <label>Type
+          <select id="fType">
+            <option value="expense">Expense</option>
+            <option value="income">Income</option>
+          </select>
+        </label>
+        <label>Amount (USD)
+          <input id="fAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required>
+        </label>
+        <label>Category
+          <select id="fCategory"></select>
+        </label>
+        <label>Date
+          <input id="fDate" type="date" required>
+        </label>
+        <label class="span-2">Note
+          <input id="fNote" type="text" maxlength="80" placeholder="e.g. Weekly shop at Green Mart">
+        </label>
+      </div>
+      <p class="form-error" id="txFormError" role="alert" hidden></p>
+      <div class="form-actions">
+        <button class="btn primary" type="submit" id="txSaveBtn">Save transaction</button>
+        <button class="btn ghost" type="button" id="txCancelBtn">Cancel</button>
+      </div>
+    </form>
+
+    <div class="card filters">
+      <label>Show
+        <select id="filterType">
+          <option value="all">All types</option>
+          <option value="income">Income only</option>
+          <option value="expense">Expenses only</option>
+        </select>
+      </label>
+      <label>Category
+        <select id="filterCategory">
+          <option value="all">All categories</option>
+        </select>
+      </label>
+      <label>Search
+        <input id="filterSearch" type="search" placeholder="Search notes…">
+      </label>
+      <p class="filter-count" id="filterCount"></p>
+    </div>
+
+    <div class="card">
+      <ul id="txList" class="tx-list full"></ul>
+      <p class="empty-note" id="txEmpty" hidden>No transactions match these filters. Try clearing the search or adding one.</p>
+    </div>
+  </section>
+
+  <!-- ============ BUDGETS ============ -->
+  <section id="view-budgets" class="view" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Monthly budgets</h1>
+        <p class="lede">Set a spending limit per category for the month. Bars turn amber as you approach the limit and red when you pass it.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div id="budgetList"></div>
+    </div>
+    <article class="card tip">
+      <h2>How to stay inside a budget</h2>
+      <p>Pick the two categories where you overspend most and move money to them from a category with room to spare. Small weekly checks beat one big monthly surprise — the dashboard's Budget watch flags the tightest categories for you.</p>
+    </article>
+  </section>
+
+  <!-- ============ GOALS ============ -->
+  <section id="view-goals" class="view" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Savings goals</h1>
+        <p class="lede">Put a name and a target on what you're saving for, then add to it whenever you have money left over.</p>
+      </div>
+      <button class="btn primary" id="addGoalBtn" type="button">+ New goal</button>
+    </div>
+
+    <form id="goalForm" class="card form-card" hidden>
+      <h2>New savings goal</h2>
+      <div class="form-grid">
+        <label>Goal name
+          <input id="gName" type="text" maxlength="40" placeholder="e.g. Emergency fund" required>
+        </label>
+        <label>Target (USD)
+          <input id="gTarget" type="number" min="1" step="1" placeholder="1000" required>
+        </label>
+        <label>Already saved (USD)
+          <input id="gSaved" type="number" min="0" step="1" value="0">
+        </label>
+      </div>
+      <p class="form-error" id="goalFormError" role="alert" hidden></p>
+      <div class="form-actions">
+        <button class="btn primary" type="submit">Save goal</button>
+        <button class="btn ghost" type="button" id="goalCancelBtn">Cancel</button>
+      </div>
+    </form>
+
+    <div id="goalGrid" class="goal-grid"></div>
+  </section>
+</main>
+
+<footer class="wrap footer">
+  <p><strong>Dompet Rumah</strong> — a household budget planner that keeps your data on your own device. Figures shown are sample household data you can replace with your own; use “Reset sample data” in Transactions to start fresh. Built as a static site with no network requests.</p>
+  <p><button class="btn ghost small" id="resetBtn" type="button">Reset sample data</button></p>
+</footer>
+
+<script src="data.js"></script>
+<script src="charts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
